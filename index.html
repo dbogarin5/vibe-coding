@@ -75,11 +75,17 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 .su-cta{position:absolute;z-index:3;left:50%;bottom:clamp(24px,5vh,56px);transform:translateX(-50%);white-space:nowrap}
 .pill.cta.su-cta{display:inline-flex;align-items:center;gap:18px;padding:clamp(14px,2.2vh,22px) clamp(18px,2vw,26px) clamp(14px,2.2vh,22px) clamp(28px,3.4vw,52px);font-family:var(--display);font-size:clamp(20px,2.6vw,38px);line-height:1;letter-spacing:.01em;background:var(--carbon);color:var(--paper);border:1px solid var(--carbon);text-decoration:none;transition:background .25s ease,color .25s ease,transform .25s ease}
 .su-cta .arr{display:grid;place-items:center;width:clamp(40px,4.6vw,64px);height:clamp(40px,4.6vw,64px);border-radius:1600px;background:var(--sun);color:var(--carbon);font-family:var(--ui);font-size:clamp(20px,2.4vw,32px);line-height:1;transition:transform .25s ease,background .25s ease}
-.su-cta::before{content:"";position:absolute;inset:-7px;border:1px solid var(--carbon);border-radius:1600px;opacity:.9;animation:ctaRing 2.2s ease-out infinite;pointer-events:none}
+.su-cta::before,.su-cta::after{content:"";position:absolute;inset:-7px;border:2px solid var(--carbon);border-radius:1600px;opacity:.9;animation:ctaRing 2.4s ease-out infinite;pointer-events:none}
+.su-cta::after{animation-delay:-1.2s}
 @keyframes ctaRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.18,1.45);opacity:0}}
-.pill.cta.su-cta:hover{background:var(--sun);color:var(--carbon);transform:translateX(-50%) scale(1.06)}
-.su-cta:hover .arr{background:var(--carbon);color:var(--sun);transform:translateX(6px)}
-@media (prefers-reduced-motion:reduce){.su-cta::before{animation:none;opacity:0}}
+.pill.cta.su-cta:hover{background:var(--sun);color:var(--carbon);transform:translateX(-50%) scale(1.16)}
+.su-cta:hover .arr{background:var(--carbon);color:var(--sun);animation:none}
+.su-cta .arr{overflow:hidden;animation:arrNudge 1.6s ease-in-out infinite}
+.su-cta .arr i{font-style:normal;display:block}
+.su-cta:hover .arr i{animation:arrShoot .8s ease-in-out infinite}
+@keyframes arrNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+@keyframes arrShoot{0%{transform:translateX(0)}45%{transform:translateX(170%)}46%{transform:translateX(-170%)}100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.su-cta::before,.su-cta::after{animation:none;opacity:0}.su-cta .arr,.su-cta:hover .arr i{animation:none}}
 .j1{background:var(--ember);color:var(--paper);top:12%;left:6%;transform:rotate(-8deg)}
 .j2{background:var(--sun);bottom:14%;right:7%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
 .j3{background:var(--mint);bottom:16%;left:9%;transform:rotate(5deg);border-radius:16px}
@@ -129,7 +135,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <svg class="ribbon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-100 200 C 300 -100, 600 700, 900 400 S 1300 100, 1540 600" fill="none" stroke="#4da2ff" stroke-width="140" stroke-linecap="round" filter="url(#grain)"/></svg>
 <h2 class="su-text"><span>Sign</span><span>up</span></h2>
 <canvas id="pile" aria-hidden="true"></canvas>
-<a class="pill cta su-cta" href="#">Reservar mi lugar<span class="arr" aria-hidden="true">&rarr;</span></a>
+<a class="pill cta su-cta" href="#">Reservar mi lugar<span class="arr" aria-hidden="true"><i>&rarr;</i></span></a>
 </div>
 </section>
 
@@ -269,6 +275,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
       var sp=Math.sqrt(a.vx*a.vx+a.vy*a.vy);
       if(sp>MAX_SPEED){a.vx*=MAX_SPEED/sp;a.vy*=MAX_SPEED/sp;}
       a.vx*=DAMPING;a.vy*=DAMPING;
+      if(a.vx*a.vx+a.vy*a.vy<0.0009){a.vx=0;a.vy=0;}
       a.x+=a.vx;a.y+=a.vy;a.a+=a.vx*0.03;
     }
     for(k=0;k<RELAX;k++){
@@ -287,8 +294,9 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
           a.x+=nx*push;a.y+=ny*push;c.x-=nx*push;c.y-=ny*push;
           var ap=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
           if(ap<0){
-            a.vx+=nx*(-ap*REST);a.vy+=ny*(-ap*REST);
-            c.vx+=nx*(ap*REST);c.vy+=ny*(ap*REST);
+            var rr=ap>-0.12?0.5:REST;
+            a.vx+=nx*(-ap*rr);a.vy+=ny*(-ap*rr);
+            c.vx+=nx*(ap*rr);c.vy+=ny*(ap*rr);
           }
         }
       }
