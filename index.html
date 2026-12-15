@@ -191,15 +191,15 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   function calc(){
     var vh=window.innerHeight,r=J.getBoundingClientRect(),max=J.offsetHeight-vh;
     tp=still?1:clamp(-r.top/max);
-    tu=still?1:clamp(window.scrollY/Math.max(1,J.offsetTop));
+    tu=still?1:clamp(window.scrollY/Math.max(1,J.offsetTop+max));
     toff=Math.min(0,r.bottom-vh);
   }
   function render(){
     var vw=window.innerWidth,vh=window.innerHeight,p=cp;
-    var t=seg(p,0,.3),a=seg(p,.15,.6),b=seg(p,.3,.8);
+    var t=seg(cu,.35,.85),m=ease(cu);
     T.style.opacity=t;
     T.style.transform='scale('+(0.85+0.15*t)+')';
-    B.style.transform='translate(-50%,-50%) translateX('+(-75+61*b)+'vw) rotate(-15deg)';
+    B.style.transform='translate(-50%,-50%) translateX('+(-75+61*m)+'vw) rotate(-15deg)';
     var W=A.offsetWidth,H=A.offsetHeight,sr=S.getBoundingClientRect();
     var u=ease(cu);
     var sx=sr.left+sr.width/2,sy=sr.top+sr.height/2;
