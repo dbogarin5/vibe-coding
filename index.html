@@ -37,12 +37,12 @@ nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:
 model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transparent;--poster-color:transparent;outline:none}
 .credit{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;font:700 11px var(--ui);letter-spacing:.032em;padding:8px 14px}
 .st{position:absolute;z-index:3;border:1px solid var(--carbon);border-radius:20px;padding:10px 16px;font:700 13px var(--ui);letter-spacing:.032em;text-transform:uppercase}
-.fp{position:absolute;z-index:3;border-radius:8px;padding:.08em .3em .14em;font:italic 900 24px/1 'Barlow Condensed','Inter',sans-serif;letter-spacing:.01em;text-transform:uppercase;color:var(--carbon);pointer-events:none;animation:fpf 5s ease-in-out infinite}
+.fp{position:fixed;z-index:6;border-radius:10px;padding:12px 22px 14px;font:italic 900 24px/1 'Barlow Condensed','Inter',sans-serif;letter-spacing:.01em;text-transform:uppercase;color:var(--carbon);pointer-events:none;animation:fpf 5s ease-in-out infinite}
 .fp1{background:var(--sun);top:13%;left:3%;--r:-7deg;transform:rotate(var(--r))}
-.fp2{background:var(--mint);bottom:11%;left:40%;--r:4deg;transform:rotate(var(--r));animation-duration:6s;animation-delay:-2s}
+.fp2{background:var(--mint);bottom:12%;left:6%;--r:4deg;transform:rotate(var(--r));animation-duration:6s;animation-delay:-2s}
 .fp3{background:var(--lavender);top:23%;right:3%;--r:6deg;transform:rotate(var(--r));animation-duration:5.5s;animation-delay:-1s}
 @keyframes fpf{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-14px) rotate(calc(var(--r) + 2.5deg))}}
-@media(max-width:899px){.fp2{left:8%;bottom:9%}.fp3{top:36%;right:3%}}
+@media(max-width:899px){.fp2{left:4%;bottom:9%}.fp3{top:30%;right:3%}}
 @media(prefers-reduced-motion:reduce){.fp{animation:none}}
 .s1{background:var(--ember);color:var(--paper);top:14%;left:4%;transform:rotate(-8deg)}
 .s2{background:var(--sun);top:20%;right:5%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
@@ -106,9 +106,6 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <div class="logo">V</div>
 <a class="pill cta" href="#">Inscribirme</a>
 </nav>
-<div class="fp fp1">Prompt</div>
-<div class="fp fp2">Deploy</div>
-<div class="fp fp3">Iterate</div>
 <div class="wrap">
 <div>
 <h1 class="title"><span>Sit and</span><span>watch me</span><span>vibecoding</span></h1>
@@ -123,7 +120,6 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <section class="join" id="join" aria-label="Únete al taller">
 <div class="pin">
 
-<div class="st j1">Prompt</div><div class="st j2">12 de 30</div><div class="st j3">Deploy</div>
 <h2 class="join-text" id="jt">You can<br>join</h2>
 <model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 </div>
@@ -131,7 +127,6 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <section class="signup" id="signup" aria-label="Inscripción">
 <div class="pin2">
 <svg class="ribbon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-100 200 C 300 -100, 600 700, 900 400 S 1300 100, 1540 600" fill="none" stroke="#4da2ff" stroke-width="140" stroke-linecap="round" filter="url(#grain)"/></svg>
-<div class="st g1">GitHub</div><div class="st g2">12 de 30</div><div class="st g3">Prompt</div>
 <h2 class="su-text"><span>Sign</span><span>up</span></h2>
 <canvas id="pile" aria-hidden="true"></canvas>
 <a class="pill cta su-cta" href="#">Reservar mi lugar<span class="arr" aria-hidden="true">&rarr;</span></a>
@@ -498,5 +493,8 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   });
 })();
 </script>
+<div class="fp fp1">Prompt</div>
+<div class="fp fp2">Deploy</div>
+<div class="fp fp3">Iterate</div>
 </body>
 </html>
