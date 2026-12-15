@@ -132,7 +132,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </div>
 </section>
 
-<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
+<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom camera-controls interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
 <script>
 (function(){
   var J=document.getElementById('join'),T=document.getElementById('jt'),A=document.getElementById('ca'),B=document.getElementById('cb'),S=document.getElementById('slot');
@@ -395,13 +395,52 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   if(cb.loaded) paint(); else cb.addEventListener('load',paint,{once:true});
 })();
 </script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<filter id="warpA" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="wtA" type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="3" result="n"/><feDisplacementMap id="wdA" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="warpB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="wtB" type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="8" result="n"/><feDisplacementMap id="wdB" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
 <script>
 (function(){
-  var chairs=[['ca',15],['cb',-15]].map(function(x){var el=document.getElementById(x[0]);return el?{el:el,base:x[1],on:false,t:0}:null}).filter(Boolean);
+  var J=document.getElementById('join'),HOME=75,raf=0;
+  var chairs=[['ca',15,'A'],['cb',-15,'B']].map(function(x){
+    var el=document.getElementById(x[0]); if(!el) return null;
+    return {el:el,base:x[1],id:x[2],on:false,t:0,amt:0,tgt:0,filt:false,hero:x[0]==='ca',drag:false,
+      tn:document.getElementById('wt'+x[2]),dm:document.getElementById('wd'+x[2])};
+  }).filter(Boolean);
   if(!chairs.length) return;
-  var HOME=75;
   function home(c){c.el.cameraOrbit=c.base+'deg '+HOME+'deg auto';}
+  function ensure(){if(!raf) raf=requestAnimationFrame(tick);}
+  function tick(now){
+    var any=false;
+    chairs.forEach(function(c){
+      c.amt+=(c.tgt-c.amt)*0.12;
+      if(c.tgt===0&&c.amt<0.004){
+        c.amt=0;
+        if(c.filt){c.el.style.filter='';c.filt=false;}
+      }else{
+        any=true;
+        if(!c.filt){c.el.style.filter='url(#warp'+c.id+')';c.filt=true;}
+        c.tn.setAttribute('baseFrequency',(0.010+0.004*Math.sin(now*0.002)).toFixed(4)+' '+(0.016+0.004*Math.cos(now*0.0017)).toFixed(4));
+        c.dm.setAttribute('scale',(c.amt*70).toFixed(1));
+      }
+    });
+    raf=any?requestAnimationFrame(tick):0;
+  }
+  function mode(){
+    var h=window.scrollY<J.offsetTop*0.5;
+    chairs.forEach(function(c){
+      if(c.id!=='A') return;
+      if(c.hero!==h){
+        c.hero=h;
+        c.el.cameraControls=h;
+        if(h){c.tgt=0;ensure();}
+      }
+    });
+  }
+  window.addEventListener('scroll',mode,{passive:true});
+  mode();
   function leave(c){
+    c.tgt=0;ensure();
     if(!c.on) return;
     c.on=false;
     clearTimeout(c.t);
@@ -409,16 +448,27 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   }
   window.addEventListener('pointermove',function(e){
     chairs.forEach(function(c){
+      if(c.hero){return;}
       var r=c.el.getBoundingClientRect();
       var inside=r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
       if(inside){
-        clearTimeout(c.t);c.on=true;
+        clearTimeout(c.t);c.on=true;c.tgt=1;ensure();
         var dx=((e.clientX-r.left)/r.width)*2-1,dy=((e.clientY-r.top)/r.height)*2-1;
         c.el.cameraOrbit=(c.base+dx*80)+'deg '+(HOME+dy*18)+'deg auto';
       }else leave(c);
     });
   },{passive:true});
-  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(leave);});
+  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(function(c){if(!c.hero) leave(c);});});
+  /* cover chair: drag to move, back home 2 s after release */
+  chairs.forEach(function(c){
+    if(c.id!=='A') return;
+    c.el.addEventListener('pointerdown',function(){c.drag=true;clearTimeout(c.t);});
+  });
+  window.addEventListener('pointerup',function(){
+    chairs.forEach(function(c){
+      if(c.id==='A'&&c.drag){c.drag=false;clearTimeout(c.t);c.t=setTimeout(function(){if(c.hero) home(c);},2000);}
+    });
+  });
 })();
 </script>
 </body>
