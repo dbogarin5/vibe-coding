@@ -209,7 +209,7 @@ model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-vi
     var t=seg(cu,.35,.85),m=ease(cu);
     T.style.opacity=t;
     T.style.transform='scale('+(0.85+0.15*t)+')';
-    var rq=ease(cq)*30,yw=ease(cq)*110;if(Math.abs(yw-(window._yw||0))>0.4){window._yw=yw;A.setAttribute('camera-orbit',(15+yw)+'deg 75deg auto');B.setAttribute('camera-orbit',(-15-yw)+'deg 75deg auto');}B.style.transform='translate(-50%,-50%) translate('+(-75+61*m)+'vw,'+coff+'px) rotate('+(-15-rq)+'deg)';
+    var rq=ease(cq)*30,yw=ease(cq)*110;window._yw=yw;B.style.transform='translate(-50%,-50%) translate('+(-75+61*m)+'vw,'+coff+'px) rotate('+(-15-rq)+'deg)';
     var W=A.offsetWidth,H=A.offsetHeight,sr=S.getBoundingClientRect();
     var u=ease(cu);
     var sx=sr.left+sr.width/2,sy=sr.top+sr.height/2;
@@ -553,7 +553,8 @@ model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-vi
 <script>
 (function(){
   var A=document.getElementById('ca'),J=document.getElementById('join');
-  if(!A) return;
+  var B=document.getElementById('cb');
+  if(!A||!B) return;
   var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var th=15,ph=75,last=0,touched=0,down=false,px=0,py=0,reset=true,cur='';
   A.addEventListener('pointerdown',function(e){down=true;px=e.clientX;py=e.clientY;touched=performance.now();});
@@ -574,7 +575,7 @@ model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-vi
       if(!down&&now-touched>2000)ph+=(75-ph)*0.04;
       A.setAttribute('camera-orbit',th.toFixed(2)+'deg '+ph.toFixed(2)+'deg auto');
       reset=true;
-    }else if(reset){th=15;ph=75;A.setAttribute('camera-orbit','15deg 75deg auto');reset=false;}
+    }else{th=15;ph=75;var yw=window._yw||0,tt=now/1000,am=still?0:12;A.setAttribute('camera-orbit',(15+yw+am*Math.sin(tt*1.1)).toFixed(2)+'deg 75deg auto');B.setAttribute('camera-orbit',(-15-yw+am*Math.sin(tt*1.1+2.2)).toFixed(2)+'deg 75deg auto');}
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
