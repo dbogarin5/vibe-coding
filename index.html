@@ -10,7 +10,7 @@
 <style>
 :root{
   --carbon:#000;--paper:#fff;--sky:#dceeff;
-  --blue:#4da2ff;--mint:#55db9c;--ember:#fb4903;--sun:#ffd731;--violet:#5c4ade;
+  --blue:#4da2ff;--mint:#55db9c;--ember:#fb4903;--sun:#ffd731;--violet:#5c4ade;--lavender:#e9ccff;
   --display:'Bowlby One','Druk','Antonio',Impact,sans-serif;
   --ui:'Inter','Aeonik Pro',system-ui,sans-serif;
 }
@@ -53,7 +53,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 }
 @media(max-width:700px){.st{font-size:11px;padding:8px 12px}.s2{width:68px;height:68px}.s1{top:10%}.s2{top:14%}.s4{bottom:16%}}
 
-.join{position:relative;height:280vh;background:var(--concrete,#ccc)}
+.join{position:relative;height:280vh;background:var(--lavender)}
 .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
 .join-text{position:absolute;z-index:1;margin:0;text-align:center;text-transform:uppercase;font:400 clamp(80px,19vw,340px)/.78 var(--display);opacity:0;pointer-events:none}
 .chair{position:absolute;z-index:2;top:50%;left:50%;width:min(46vw,520px);height:min(70vh,560px);will-change:transform}
@@ -61,11 +61,18 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 .slot{width:100%;height:360px}
 @media(min-width:900px){.slot{height:min(70vh,620px)}}
 .chair.fixed{position:fixed;top:0;left:0;z-index:2;transform-origin:center}
-.signup{position:relative;height:220vh;background:var(--paper,#fff)}
+.signup{position:relative;height:220vh;background:var(--mint)}
 .pin2{position:sticky;top:0;height:100vh;overflow:hidden}
 .su-text{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-transform:uppercase;font:400 clamp(90px,24vw,400px)/.78 var(--display);z-index:0}
 #pile{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .su-cta{position:absolute;z-index:3;left:50%;bottom:32px;transform:translateX(-50%);white-space:nowrap}
+.j1{background:var(--ember);color:var(--paper);top:12%;left:6%;transform:rotate(-8deg)}
+.j2{background:var(--sun);bottom:14%;right:7%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
+.j3{background:var(--mint);bottom:16%;left:9%;transform:rotate(5deg);border-radius:16px}
+.g1{background:var(--violet);color:var(--paper);top:10%;right:8%;transform:rotate(-6deg);border-radius:16px}
+.g2{background:var(--sun);top:12%;left:7%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
+.g3{background:var(--ember);color:var(--paper);bottom:14%;right:9%;transform:rotate(-8deg)}
+@media(max-width:700px){.j2,.g2{width:68px;height:68px}}
 </style>
 </head>
 <body>
@@ -102,12 +109,16 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 
 <section class="join" id="join" aria-label="Únete al taller">
 <div class="pin">
+<svg class="ribbon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-100 700 C 300 900, 500 200, 800 400 S 1300 700, 1540 200" fill="none" stroke="#4da2ff" stroke-width="140" stroke-linecap="round" filter="url(#grain)"/></svg>
+<div class="st j1">Prompt</div><div class="st j2">12 de 30</div><div class="st j3">Deploy</div>
 <h2 class="join-text" id="jt">You can<br>join</h2>
 <model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="-25deg" disable-zoom camera-controls shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-30deg 75deg auto"></model-viewer>
 </div>
 </section>
 <section class="signup" id="signup" aria-label="Inscripción">
 <div class="pin2">
+<svg class="ribbon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-100 200 C 300 -100, 600 700, 900 400 S 1300 100, 1540 600" fill="none" stroke="#4da2ff" stroke-width="140" stroke-linecap="round" filter="url(#grain)"/></svg>
+<div class="st g1">GitHub</div><div class="st g2">12 de 30</div><div class="st g3">Prompt</div>
 <h2 class="su-text"><span>Sign</span><span>up</span></h2>
 <canvas id="pile" aria-hidden="true"></canvas>
 <a class="pill cta su-cta" href="#">Reservar mi lugar</a>
@@ -158,8 +169,8 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     W=r.width;H=r.height;
     cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    cw=Math.max(110,Math.min(210,W*0.15));
-    total=Math.min(90,Math.round(W*H/(cw*cw*0.5)));
+    cw=Math.max(90,Math.min(170,W*0.12));
+    total=Math.min(170,Math.round(W*H/(cw*cw*0.3)));
   }
   function walls(){
     var t=200;
@@ -199,14 +210,36 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
       ctx.restore();
     }
   }
+  var mx=-9999,my=-9999,pvx=0,pvy=0,pt=0;
+  function onMove(e){
+    var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,now=performance.now(),dt=Math.max(8,now-pt);
+    if(pt){pvx=(x-mx)/dt*16;pvy=(y-my)/dt*16;}
+    mx=x;my=y;pt=now;
+  }
+  window.addEventListener('pointermove',onMove,{passive:true});
+  document.documentElement.addEventListener('mouseleave',function(){mx=-9999;my=-9999;pt=0;});
+  function push(){
+    if(mx<-999) return;
+    var R=Math.max(130,cw*1.0),sp=Math.min(30,Math.hypot(pvx,pvy));
+    for(var i=0;i<bodies.length;i++){
+      var b=bodies[i],dx=b.position.x-mx,dy=b.position.y-my,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<R){
+        var s=1-d/R;s=s*s;
+        var nx=d>0.01?dx/d:0,ny=d>0.01?dy/d:-1;
+        var f=b.mass*(0.0045+sp*0.00022)*s;
+        M.Body.applyForce(b,{x:b.position.x-ny*b.__w*0.12,y:b.position.y+nx*b.__w*0.12},{x:nx*f+pvx*b.mass*0.00008*s,y:ny*f+pvy*b.mass*0.00008*s});
+      }
+    }
+    pvx*=0.9;pvy*=0.9;
+  }
   function frame(now){
     if(!running) return;
     if(!last) last=now;
     acc+=Math.min(50,now-last);last=now;
     var n=0;
     while(acc>=16.667&&n<3){
-      M.Engine.update(engine,16.667);acc-=16.667;n++;spawnT-=16.667;
-      if(started&&spawned<total&&spawnT<=0){spawn();spawned++;spawnT=70;}
+      push();M.Engine.update(engine,16.667);acc-=16.667;n++;spawnT-=16.667;
+      if(started&&spawned<total&&spawnT<=0){spawn();spawned++;spawnT=35;}
     }
     draw();
     requestAnimationFrame(frame);
@@ -215,7 +248,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     started=true;spawnT=0;
     if(still){
       for(var i=0;i<total;i++){spawn();spawned++;}
-      for(var k=0;k<900;k++){M.Engine.update(engine,16.667);}
+      for(var k=0;k<1200;k++){M.Engine.update(engine,16.667);}
       draw();
     }
   }
