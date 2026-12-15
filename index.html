@@ -61,6 +61,11 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 .slot{width:100%;height:360px}
 @media(min-width:900px){.slot{height:min(70vh,620px)}}
 .chair.fixed{position:fixed;top:0;left:0;z-index:2;transform-origin:center}
+.signup{position:relative;height:220vh;background:var(--paper,#fff)}
+.pin2{position:sticky;top:0;height:100vh;overflow:hidden}
+.su-text{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-transform:uppercase;font:400 clamp(90px,24vw,400px)/.78 var(--display);z-index:0}
+#pile{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.su-cta{position:absolute;z-index:3;left:50%;bottom:32px;transform:translateX(-50%);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -101,6 +106,14 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="-25deg" disable-zoom camera-controls shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-30deg 75deg auto"></model-viewer>
 </div>
 </section>
+<section class="signup" id="signup" aria-label="Inscripción">
+<div class="pin2">
+<h2 class="su-text"><span>Sign</span><span>up</span></h2>
+<canvas id="pile" aria-hidden="true"></canvas>
+<a class="pill cta su-cta" href="#">Reservar mi lugar</a>
+</div>
+</section>
+
 <model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="25deg" disable-zoom camera-controls shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="30deg 75deg auto"></model-viewer>
 <script>
 (function(){
@@ -128,6 +141,126 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   window.addEventListener('scroll',update,{passive:true});
   window.addEventListener('resize',update);
   update();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+<script>
+(function(){
+  var S=document.getElementById('signup'),cv=document.getElementById('pile'),ctx=cv.getContext('2d'),M=window.Matter;
+  if(!M||!ctx) return;
+  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var engine=M.Engine.create({positionIterations:8,velocityIterations:6});
+  engine.gravity.y=1.1;
+  var imgs=[],ready=false,loading=false,W=0,H=0,dpr=1,cw=160,total=40,spawned=0,spawnT=0,started=false,running=false,last=0,acc=0,bodies=[];
+  function size(){
+    var r=cv.getBoundingClientRect();
+    dpr=Math.min(2,window.devicePixelRatio||1);
+    W=r.width;H=r.height;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    cw=Math.max(110,Math.min(210,W*0.15));
+    total=Math.min(90,Math.round(W*H/(cw*cw*0.5)));
+  }
+  function walls(){
+    var t=200;
+    M.Composite.add(engine.world,[
+      M.Bodies.rectangle(W/2,H+t/2,W*3,t,{isStatic:true,friction:.8}),
+      M.Bodies.rectangle(-t/2,-H/2,t,H*4,{isStatic:true}),
+      M.Bodies.rectangle(W+t/2,-H/2,t,H*4,{isStatic:true})
+    ]);
+  }
+  function reset(){
+    M.Composite.clear(engine.world,false);
+    bodies=[];spawned=0;started=false;
+    walls();
+    ctx.clearRect(0,0,W,H);
+  }
+  function spawn(){
+    var img=imgs[(Math.random()*imgs.length)|0];
+    var dw=cw*(0.9+Math.random()*0.3),dh=dw*img.height/img.width;
+    var bw=dw*0.62,bh=dh*0.78;
+    var b=M.Bodies.rectangle(dw/2+Math.random()*Math.max(1,W-dw),-dh,bw,bh,{
+      chamfer:{radius:Math.min(bw,bh)*0.18},restitution:.2,friction:.7,frictionStatic:.9,
+      density:.0016,frictionAir:.008,angle:(Math.random()-.5)*1.6
+    });
+    M.Body.setAngularVelocity(b,(Math.random()-.5)*.12);
+    M.Body.setVelocity(b,{x:(Math.random()-.5)*2,y:2});
+    b.__i=img;b.__w=dw;b.__h=dh;
+    M.Composite.add(engine.world,b);bodies.push(b);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<bodies.length;i++){
+      var b=bodies[i];
+      ctx.save();
+      ctx.translate(b.position.x,b.position.y);
+      ctx.rotate(b.angle);
+      ctx.drawImage(b.__i,-b.__w/2,-b.__h/2,b.__w,b.__h);
+      ctx.restore();
+    }
+  }
+  function frame(now){
+    if(!running) return;
+    if(!last) last=now;
+    acc+=Math.min(50,now-last);last=now;
+    var n=0;
+    while(acc>=16.667&&n<3){
+      M.Engine.update(engine,16.667);acc-=16.667;n++;spawnT-=16.667;
+      if(started&&spawned<total&&spawnT<=0){spawn();spawned++;spawnT=70;}
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  function begin(){
+    started=true;spawnT=0;
+    if(still){
+      for(var i=0;i<total;i++){spawn();spawned++;}
+      for(var k=0;k<900;k++){M.Engine.update(engine,16.667);}
+      draw();
+    }
+  }
+  function loadSprites(){
+    loading=true;
+    var el=document.createElement('model-viewer');
+    el.setAttribute('src','simple_plastic_chair.glb');
+    el.setAttribute('shadow-intensity','0');
+    el.setAttribute('exposure','1.1');
+    el.setAttribute('camera-controls','');
+    el.style.cssText='position:fixed;left:0;top:0;width:480px;height:480px;opacity:0;pointer-events:none;z-index:-1';
+    document.body.appendChild(el);
+    var orbits=['30deg 75deg auto','100deg 80deg auto','-50deg 70deg auto','170deg 75deg auto'];
+    var go=async function(){
+      for(var i=0;i<orbits.length;i++){
+        el.cameraOrbit=orbits[i];
+        if(el.jumpCameraToGoal) el.jumpCameraToGoal();
+        await new Promise(function(r){setTimeout(r,400)});
+        try{
+          var blob=await el.toBlob({mimeType:'image/png',idealAspect:true});
+          var im=new Image();im.src=URL.createObjectURL(blob);await im.decode();imgs.push(im);
+        }catch(e){}
+      }
+      el.remove();
+      ready=imgs.length>0;
+      onScroll();
+    };
+    if(el.loaded) go(); else el.addEventListener('load',go,{once:true});
+  }
+  function onScroll(){
+    var vh=window.innerHeight,r=S.getBoundingClientRect();
+    if(!loading&&r.top<vh*2.5) loadSprites();
+    if(started&&r.top>vh*0.6) reset();
+    if(ready&&!started&&r.top<=0&&r.bottom>0) begin();
+    var inView=r.top<vh&&r.bottom>0;
+    if(!still){
+      if(inView&&!running){running=true;last=0;acc=0;requestAnimationFrame(frame);}
+      if(!inView) running=false;
+    }
+  }
+  function onResize(){size();reset();onScroll();}
+  size();reset();
+  window.addEventListener('scroll',onScroll,{passive:true});
+  var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(onResize,200);});
+  onScroll();
 })();
 </script>
 </body>
