@@ -53,9 +53,9 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 }
 @media(max-width:700px){.st{font-size:11px;padding:8px 12px}.s2{width:68px;height:68px}.s1{top:10%}.s2{top:14%}.s4{bottom:16%}}
 
-.join{position:relative;height:280vh;background:var(--lavender)}
+.join{position:relative;height:280vh;background:#5c4ade}
 .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
-.join-text{position:absolute;z-index:1;margin:0;text-align:center;text-transform:uppercase;font:400 clamp(80px,19vw,340px)/.78 var(--display);opacity:0;pointer-events:none}
+.join-text{position:absolute;z-index:1;margin:0;color:#dceeff;text-align:center;text-transform:uppercase;font:400 clamp(80px,19vw,340px)/.78 var(--display);opacity:0;pointer-events:none}
 .chair{position:absolute;z-index:2;top:50%;left:50%;width:min(46vw,520px);height:min(70vh,560px);will-change:transform}
 @media(max-width:700px){.chair{width:56vw;height:48vh}}
 .slot{width:100%;height:360px}
@@ -116,10 +116,10 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 
 <section class="join" id="join" aria-label="Únete al taller">
 <div class="pin">
-<svg class="ribbon" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-100 700 C 300 900, 500 200, 800 400 S 1300 700, 1540 200" fill="none" stroke="#4da2ff" stroke-width="140" stroke-linecap="round" filter="url(#grain)"/></svg>
+
 <div class="st j1">Prompt</div><div class="st j2">12 de 30</div><div class="st j3">Deploy</div>
 <h2 class="join-text" id="jt">You can<br>join</h2>
-<model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="-25deg" disable-zoom camera-controls shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-30deg 75deg auto"></model-viewer>
+<model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="-25deg" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-30deg 75deg auto"></model-viewer>
 </div>
 </section>
 <section class="signup" id="signup" aria-label="Inscripción">
@@ -132,7 +132,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </div>
 </section>
 
-<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="25deg" disable-zoom camera-controls shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="30deg 75deg auto"></model-viewer>
+<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="25deg" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="30deg 75deg auto"></model-viewer>
 <script>
 (function(){
   var J=document.getElementById('join'),T=document.getElementById('jt'),A=document.getElementById('ca'),B=document.getElementById('cb'),S=document.getElementById('slot');
@@ -393,6 +393,26 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     }catch(e){}
   }
   if(cb.loaded) paint(); else cb.addEventListener('load',paint,{once:true});
+})();
+</script>
+<script>
+(function(){
+  var chairs=[['ca',30],['cb',-30]].map(function(x){var el=document.getElementById(x[0]);return el?{el:el,base:x[1],on:false}:null}).filter(Boolean);
+  if(!chairs.length) return;
+  window.addEventListener('pointermove',function(e){
+    chairs.forEach(function(c){
+      var r=c.el.getBoundingClientRect();
+      var inside=r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+      if(inside){
+        var dx=((e.clientX-r.left)/r.width)*2-1,dy=((e.clientY-r.top)/r.height)*2-1;
+        if(!c.on){c.on=true;c.el.autoRotate=false;}
+        c.el.cameraOrbit=(c.base+dx*80)+'deg '+(75+dy*18)+'deg auto';
+      }else if(c.on){
+        c.on=false;c.el.autoRotate=true;
+      }
+    });
+  },{passive:true});
+  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(function(c){if(c.on){c.on=false;c.el.autoRotate=true;}});});
 })();
 </script>
 </body>
