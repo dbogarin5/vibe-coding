@@ -127,7 +127,6 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <div class="pin">
 
 <h2 class="join-text" id="jt">You can<br>join</h2>
-<model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 </div>
 </section>
 <section class="signup" id="signup" aria-label="Inscripción">
@@ -140,10 +139,12 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </section>
 
 <model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom camera-controls interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
+<model-viewer class="chair" style="position:fixed" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 <script>
 (function(){
   var J=document.getElementById('join'),T=document.getElementById('jt'),A=document.getElementById('ca'),B=document.getElementById('cb'),S=document.getElementById('slot');
   var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cq=0,tq=0;
   function clamp(x){return x<0?0:x>1?1:x}
   function ease(x){x=clamp(x);return x*x*(3-2*x)}
   function seg(p,a,b){return ease((p-a)/(b-a))}
@@ -200,25 +201,26 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     tp=still?1:clamp(-r.top/max);
     tu=still?1:clamp(window.scrollY/Math.max(1,J.offsetTop+max));
     toff=Math.min(0,r.bottom-vh);
+    var s1=J.offsetTop+max;tq=still?0:clamp((window.scrollY-s1)/Math.max(1,document.getElementById('signup').offsetTop-s1));
   }
   function render(){
     var vw=window.innerWidth,vh=window.innerHeight,p=cp;
     var t=seg(cu,.35,.85),m=ease(cu);
     T.style.opacity=t;
     T.style.transform='scale('+(0.85+0.15*t)+')';
-    B.style.transform='translate(-50%,-50%) translateX('+(-75+61*m)+'vw) rotate(-15deg)';
+    var rq=ease(cq)*16;B.style.transform='translate(-50%,-50%) translate('+(-75+61*m)+'vw,'+coff+'px) rotate('+(-15-rq)+'deg)';
     var W=A.offsetWidth,H=A.offsetHeight,sr=S.getBoundingClientRect();
     var u=ease(cu);
     var sx=sr.left+sr.width/2,sy=sr.top+sr.height/2;
     var px=vw*0.64,py=vh/2;
     var cx=sx+(px-sx)*u,cy=sy+(py-sy)*u+coff;
     var sc=(sr.height/H)*(1-u)+u;
-    A.style.transform='translate('+(cx-W/2)+'px,'+(cy-H/2)+'px) scale('+sc+') rotate(15deg)';
+    A.style.transform='translate('+(cx-W/2)+'px,'+(cy-H/2)+'px) scale('+sc+') rotate('+(15+rq)+'deg)';
   }
   function tick(){
-    cp+=(tp-cp)*0.14;cu+=(tu-cu)*0.14;coff+=(toff-coff)*0.14;
+    cp+=(tp-cp)*0.14;cu+=(tu-cu)*0.14;coff+=(toff-coff)*0.14;cq+=(tq-cq)*0.14;
     render();
-    if(Math.abs(tp-cp)>0.0005||Math.abs(tu-cu)>0.0005||Math.abs(toff-coff)>0.3){raf=requestAnimationFrame(tick);}else{raf=0;}
+    if(Math.abs(tp-cp)>0.0005||Math.abs(tu-cu)>0.0005||Math.abs(toff-coff)>0.3||Math.abs(tq-cq)>0.0005){raf=requestAnimationFrame(tick);}else{raf=0;}
   }
   function update(){calc();if(!raf)raf=requestAnimationFrame(tick);}
   window.addEventListener('scroll',update,{passive:true});
