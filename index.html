@@ -560,7 +560,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     var dt=last?Math.min(64,now-last):16;last=now;
     var hero=window.scrollY<J.offsetTop*0.5;
     if(hero&&A.getCameraOrbit){
-      var o=A.getCameraOrbit(),th=o.theta+28*dt/1000*Math.PI/180,ph=o.phi;
+      var o=A.getCameraOrbit(),th=o.theta+28*0.14*Math.PI/180,ph=o.phi;
       if(!down&&now-touched>2000){var h=75*Math.PI/180;ph+=(h-ph)*0.04;}
       A.setAttribute('camera-orbit',th.toFixed(4)+'rad '+ph.toFixed(4)+'rad auto');
       reset=true;
