@@ -378,5 +378,22 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   onScroll();
 })();
 </script>
+<script>
+(function(){
+  var cb=document.getElementById('cb');
+  if(!cb) return;
+  function paint(){
+    try{
+      cb.model.materials.forEach(function(m){
+        var p=m.pbrMetallicRoughness;
+        p.baseColorTexture.setTexture(null);
+        p.setBaseColorFactor('#55db9c');
+        p.setRoughnessFactor(0.6);
+      });
+    }catch(e){}
+  }
+  if(cb.loaded) paint(); else cb.addEventListener('load',paint,{once:true});
+})();
+</script>
 </body>
 </html>
