@@ -93,6 +93,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 .g2{background:var(--sun);top:12%;left:7%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
 .g3{background:var(--ember);color:var(--paper);bottom:14%;right:9%;transform:rotate(-8deg)}
 @media(max-width:700px){.j2,.g2{width:68px;height:68px}}
+model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-viewer::part(default-progress-bar){display:none;opacity:0}
 </style>
 </head>
 <body>
@@ -138,7 +139,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </div>
 </section>
 
-<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom camera-controls interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
+<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
 <model-viewer class="chair" style="position:fixed" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 <script>
 (function(){
@@ -477,7 +478,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     var h=window.scrollY<J.offsetTop*0.5;
     chairs.forEach(function(c){
       if(c.base!==15||c.hero===h) return;
-      c.hero=h;c.el.cameraControls=h;if(!h)c.el.setAttribute('camera-orbit','15deg 75deg auto');
+      c.hero=h;if(!h)c.el.setAttribute('camera-orbit','15deg 75deg auto');
       if(h){c.px=null;}
     });
   }
@@ -552,19 +553,28 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <script>
 (function(){
   var A=document.getElementById('ca'),J=document.getElementById('join');
-  if(!A||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var last=0,touched=0,down=false,reset=true;
-  A.addEventListener('pointerdown',function(){down=true;touched=performance.now();});
-  window.addEventListener('pointerup',function(){if(down){down=false;touched=performance.now();}});
+  if(!A) return;
+  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var th=15,ph=75,last=0,touched=0,down=false,px=0,py=0,reset=true,cur='';
+  A.addEventListener('pointerdown',function(e){down=true;px=e.clientX;py=e.clientY;touched=performance.now();});
+  window.addEventListener('pointermove',function(e){
+    if(!down)return;
+    th-=(e.clientX-px)*0.45;ph-=(e.clientY-py)*0.3;
+    ph=Math.max(25,Math.min(130,ph));px=e.clientX;py=e.clientY;touched=performance.now();
+  },{passive:true});
+  function up(){if(down){down=false;touched=performance.now();}}
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
   function loop(now){
     var dt=last?Math.min(64,now-last):16;last=now;
     var hero=window.scrollY<J.offsetTop*0.5;
-    if(hero&&A.getCameraOrbit){
-      var o=A.getCameraOrbit(),th=o.theta+28*0.3*Math.PI/180,ph=o.phi;
-      if(!down&&now-touched>2000){var h=75*Math.PI/180;ph+=(h-ph)*0.04;}
-      A.setAttribute('camera-orbit',th.toFixed(4)+'rad '+ph.toFixed(4)+'rad auto');
+    var c=hero?(down?'grabbing':'grab'):'';
+    if(c!==cur){cur=c;A.style.cursor=c;}
+    if(hero){
+      if(!still)th+=28*dt/1000;
+      if(!down&&now-touched>2000)ph+=(75-ph)*0.04;
+      A.setAttribute('camera-orbit',th.toFixed(2)+'deg '+ph.toFixed(2)+'deg auto');
       reset=true;
-    }else if(!hero&&reset){A.setAttribute('camera-orbit','15deg 75deg auto');reset=false;}
+    }else if(reset){th=15;ph=75;A.setAttribute('camera-orbit','15deg 75deg auto');reset=false;}
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
