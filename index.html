@@ -395,78 +395,96 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   if(cb.loaded) paint(); else cb.addEventListener('load',paint,{once:true});
 })();
 </script>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-<filter id="warpA" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="wtA" type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="3" result="n"/><feDisplacementMap id="wdA" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
-<filter id="warpB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="wtB" type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="8" result="n"/><feDisplacementMap id="wdB" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
-</svg>
 <script>
 (function(){
-  var J=document.getElementById('join'),HOME=75,raf=0;
-  var chairs=[['ca',15,'A'],['cb',-15,'B']].map(function(x){
+  var J=document.getElementById('join'),HOME=75,R=0.2,raf=0;
+  function sceneOf(el){var k=Object.getOwnPropertySymbols(el).find(function(s){return s.description==='scene'});return k?el[k]:null;}
+  var chairs=[['ca',15,true],['cb',-15,false]].map(function(x){
     var el=document.getElementById(x[0]); if(!el) return null;
-    return {el:el,base:x[1],id:x[2],on:false,t:0,amt:0,tgt:0,filt:false,hero:x[0]==='ca',drag:false,
-      tn:document.getElementById('wt'+x[2]),dm:document.getElementById('wd'+x[2])};
+    return {el:el,base:x[1],hero:x[2],ready:false,last:0,t:0,drag:false,px:null,act:false};
   }).filter(Boolean);
   if(!chairs.length) return;
+  function init(c){
+    var sc=sceneOf(c.el); if(!sc) return;
+    var mesh=null; sc.traverse(function(o){if(o.isMesh&&!mesh) mesh=o;});
+    if(!mesh) return;
+    var pa=mesh.geometry.attributes.position; if(pa.isInterleavedBufferAttribute) return;
+    mesh.geometry=mesh.geometry.clone(); mesh.frustumCulled=false;
+    c.pa=mesh.geometry.attributes.position; c.orig=c.pa.array.slice(); c.n=c.pa.count;
+    c.d=new Float32Array(c.n*3); c.v=new Float32Array(c.n*3); c.ready=true;
+  }
+  chairs.forEach(function(c){ if(c.el.loaded) init(c); else c.el.addEventListener('load',function(){init(c);},{once:true}); });
   function home(c){c.el.cameraOrbit=c.base+'deg '+HOME+'deg auto';}
   function ensure(){if(!raf) raf=requestAnimationFrame(tick);}
+  /* anchor points = mesh vertices. The cursor drags the ones it passes over; they spring back after 2 s */
+  function touch(c,e){
+    var h=c.el.positionAndNormalFromPoint(e.clientX,e.clientY);
+    if(!h){c.px=null;return;}
+    var lx=h.position.x,ly=-h.position.z,lz=h.position.y,nx=h.normal.x,ny=-h.normal.z,nz=h.normal.y;
+    var mx=0,my=0,mz=0;
+    if(c.px){mx=lx-c.px[0];my=ly-c.px[1];mz=lz-c.px[2];}
+    c.px=[lx,ly,lz];
+    var o=c.orig,d=c.d,v=c.v,i,k,dx,dy,dz,dist,f;
+    for(i=0;i<c.n;i++){
+      k=i*3;
+      dx=o[k]+d[k]-lx;dy=o[k+1]+d[k+1]-ly;dz=o[k+2]+d[k+2]-lz;
+      dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      if(dist>=R) continue;
+      f=1-dist/R;f=f*f*(3-2*f);
+      v[k]+=(mx*1.3+nx*0.006)*f;v[k+1]+=(my*1.3+ny*0.006)*f;v[k+2]+=(mz*1.3+nz*0.006)*f;
+    }
+    c.last=performance.now();c.act=true;ensure();
+  }
   function tick(now){
     var any=false;
     chairs.forEach(function(c){
-      c.amt+=(c.tgt-c.amt)*0.12;
-      if(c.tgt===0&&c.amt<0.004){
-        c.amt=0;
-        if(c.filt){c.el.style.filter='';c.filt=false;}
-      }else{
-        any=true;
-        if(!c.filt){c.el.style.filter='url(#warp'+c.id+')';c.filt=true;}
-        c.tn.setAttribute('baseFrequency',(0.010+0.004*Math.sin(now*0.002)).toFixed(4)+' '+(0.016+0.004*Math.cos(now*0.0017)).toFixed(4));
-        c.dm.setAttribute('scale',(c.amt*70).toFixed(1));
+      if(!c.ready||!c.act) return;
+      var idle=now-c.last>2000,K=idle?0.11:0.025,o=c.orig,d=c.d,v=c.v,p=c.pa.array,i,m=0,a;
+      for(i=0;i<c.n*3;i++){
+        v[i]=(v[i]-d[i]*K)*0.84;
+        d[i]+=v[i];
+        a=d[i]<0?-d[i]:d[i];
+        if(a>0.16){d[i]=d[i]<0?-0.16:0.16;v[i]=0;}
+        p[i]=o[i]+d[i];
+        a=a+(v[i]<0?-v[i]:v[i]);
+        if(a>m) m=a;
       }
+      if(idle&&m<0.0004){
+        for(i=0;i<c.n*3;i++){d[i]=0;v[i]=0;p[i]=o[i];}
+        c.act=false;
+      }else any=true;
+      c.pa.needsUpdate=true;
+      c.el.queueRender();
     });
     raf=any?requestAnimationFrame(tick):0;
   }
   function mode(){
     var h=window.scrollY<J.offsetTop*0.5;
     chairs.forEach(function(c){
-      if(c.id!=='A') return;
-      if(c.hero!==h){
-        c.hero=h;
-        c.el.cameraControls=h;
-        if(h){c.tgt=0;ensure();}
-      }
+      if(c.base!==15||c.hero===h) return;
+      c.hero=h;c.el.cameraControls=h;
+      if(h){c.px=null;}
     });
   }
   window.addEventListener('scroll',mode,{passive:true});
   mode();
-  function leave(c){
-    c.tgt=0;ensure();
-    if(!c.on) return;
-    c.on=false;
-    clearTimeout(c.t);
-    c.t=setTimeout(function(){home(c);},2000);
-  }
   window.addEventListener('pointermove',function(e){
     chairs.forEach(function(c){
-      if(c.hero){return;}
+      if(c.hero||!c.ready) return;
       var r=c.el.getBoundingClientRect();
-      var inside=r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
-      if(inside){
-        clearTimeout(c.t);c.on=true;c.tgt=1;ensure();
-        var dx=((e.clientX-r.left)/r.width)*2-1,dy=((e.clientY-r.top)/r.height)*2-1;
-        c.el.cameraOrbit=(c.base+dx*80)+'deg '+(HOME+dy*18)+'deg auto';
-      }else leave(c);
+      if(r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) touch(c,e);
+      else c.px=null;
     });
   },{passive:true});
-  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(function(c){if(!c.hero) leave(c);});});
+  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(function(c){c.px=null;});});
   /* cover chair: drag to move, back home 2 s after release */
   chairs.forEach(function(c){
-    if(c.id!=='A') return;
+    if(c.base!==15) return;
     c.el.addEventListener('pointerdown',function(){c.drag=true;clearTimeout(c.t);});
   });
   window.addEventListener('pointerup',function(){
     chairs.forEach(function(c){
-      if(c.id==='A'&&c.drag){c.drag=false;clearTimeout(c.t);c.t=setTimeout(function(){if(c.hero) home(c);},2000);}
+      if(c.base===15&&c.drag){c.drag=false;clearTimeout(c.t);c.t=setTimeout(function(){if(c.hero) home(c);},2000);}
     });
   });
 })();
