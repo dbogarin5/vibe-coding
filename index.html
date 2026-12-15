@@ -536,5 +536,17 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   go();
 })();
 </script>
+<script>
+(function(){
+  var T=document.getElementById('jt');if(!T||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var tx=0,ty=0,cx=0,cy=0,raf=0;
+  function step(){cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;T.style.translate=cx.toFixed(2)+'px '+cy.toFixed(2)+'px';if(Math.abs(tx-cx)>0.05||Math.abs(ty-cy)>0.05)raf=requestAnimationFrame(step);else raf=0;}
+  window.addEventListener('pointermove',function(e){
+    tx=-((e.clientX/window.innerWidth)-0.5)*2*16;
+    ty=-((e.clientY/window.innerHeight)-0.5)*2*10;
+    if(!raf)raf=requestAnimationFrame(step);
+  },{passive:true});
+})();
+</script>
 </body>
 </html>
