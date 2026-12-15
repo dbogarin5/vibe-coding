@@ -30,11 +30,11 @@ nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:
 .cta:hover{background:var(--violet)}
 .ribbon{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .wrap{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:1fr;align-items:center;gap:8px;padding:16px clamp(32px,8vw,120px) 72px;max-width:1440px;width:100%;margin:0 auto}
-.title{margin:0;font:400 clamp(64px,18vw,150px)/.8 var(--display);text-transform:uppercase}
+.title{margin:0;font:400 clamp(36px,10vw,64px)/.8 var(--display);text-transform:uppercase}
 .title span{display:block}
 .tag{font:500 clamp(18px,2vw,26px)/1.25 var(--ui);margin:32px 0 0;max-width:560px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
-model-viewer{width:100%;height:360px;background:transparent;--poster-color:transparent;outline:none}
+model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transparent;--poster-color:transparent;outline:none}
 .credit{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;font:700 11px var(--ui);letter-spacing:.032em;padding:8px 14px}
 .st{position:absolute;z-index:3;border:1px solid var(--carbon);border-radius:20px;padding:10px 16px;font:700 13px var(--ui);letter-spacing:.032em;text-transform:uppercase}
 .s1{background:var(--ember);color:var(--paper);top:14%;left:4%;transform:rotate(-8deg)}
@@ -42,8 +42,8 @@ model-viewer{width:100%;height:360px;background:transparent;--poster-color:trans
 .s3{background:var(--mint);bottom:14%;left:46%;transform:rotate(5deg);border-radius:16px}
 .s4{background:var(--violet);color:var(--paper);bottom:18%;right:4%;transform:rotate(-6deg);border-radius:16px}
 @media(min-width:900px){
-  .wrap{grid-template-columns:1.15fr 1fr;gap:24px;padding-bottom:80px}
-  .title{font-size:clamp(90px,11.5vw,200px)}
+  .wrap{grid-template-columns:1.3fr 1fr;gap:24px;padding-bottom:80px}
+  .title{font-size:clamp(44px,5.6vw,84px)}
   model-viewer{height:min(70vh,620px)}
 }
 @media(max-width:899px){
@@ -77,7 +77,7 @@ model-viewer{width:100%;height:360px;background:transparent;--poster-color:trans
 <div class="st s4">GitHub</div>
 <div class="wrap">
 <div>
-<h1 class="title"><span>Vibe</span><span>Coding</span></h1>
+<h1 class="title"><span>Sit and</span><span>watch me</span><span>vibecoding</span></h1>
 <p class="tag">Un taller intensivo para crear productos reales conversando con IA. Llegas con una idea y te vas con algo publicado.</p>
 <div class="actions"><a class="pill cta" href="#">Reservar mi lugar</a><a class="pill" href="#">Saber más</a></div>
 </div>
