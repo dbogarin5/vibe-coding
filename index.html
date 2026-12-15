@@ -233,7 +233,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     sc=cw*0.34/R0;               /* pixels per simulation unit */
     ax=W/2;ay=H*0.55;
     sx=Math.max(1,(W/H)*0.95);sy=1;
-    total=Math.min(210,Math.round(W*H/(cw*cw*0.26)));
+    total=Math.min(150,Math.round(W*H/(cw*cw*0.42)));
   }
   function reset(){bodies=[];spawned=0;started=false;ctx.clearRect(0,0,W,H);}
   function spawn(inPlace){
@@ -261,7 +261,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
       var sp=Math.sqrt(a.vx*a.vx+a.vy*a.vy);
       if(sp>MAX_SPEED){a.vx*=MAX_SPEED/sp;a.vy*=MAX_SPEED/sp;}
       a.vx*=DAMPING;a.vy*=DAMPING;
-      a.x+=a.vx;a.y+=a.vy;a.a+=a.spin+a.vx*0.01;
+      a.x+=a.vx;a.y+=a.vy;a.a+=a.vx*0.03;
     }
     for(k=0;k<RELAX;k++){
       for(i=0;i<n;i++){
