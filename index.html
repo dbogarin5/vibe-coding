@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taller de Vibe Coding</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&family=Barlow+Condensed:ital,wght@1,900&display=swap" rel="stylesheet">
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 <style>
 :root{
@@ -37,6 +37,13 @@ nav{position:relative;z-index:3;display:flex;align-items:center;justify-content:
 model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transparent;--poster-color:transparent;outline:none}
 .credit{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;font:700 11px var(--ui);letter-spacing:.032em;padding:8px 14px}
 .st{position:absolute;z-index:3;border:1px solid var(--carbon);border-radius:20px;padding:10px 16px;font:700 13px var(--ui);letter-spacing:.032em;text-transform:uppercase}
+.fp{position:absolute;z-index:3;border-radius:8px;padding:.08em .3em .14em;font:italic 900 24px/1 'Barlow Condensed','Inter',sans-serif;letter-spacing:.01em;text-transform:uppercase;color:var(--carbon);pointer-events:none;animation:fpf 5s ease-in-out infinite}
+.fp1{background:var(--sun);top:13%;left:3%;--r:-7deg;transform:rotate(var(--r))}
+.fp2{background:var(--mint);bottom:11%;left:40%;--r:4deg;transform:rotate(var(--r));animation-duration:6s;animation-delay:-2s}
+.fp3{background:var(--lavender);top:23%;right:3%;--r:6deg;transform:rotate(var(--r));animation-duration:5.5s;animation-delay:-1s}
+@keyframes fpf{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-14px) rotate(calc(var(--r) + 2.5deg))}}
+@media(max-width:899px){.fp2{left:8%;bottom:9%}.fp3{top:36%;right:3%}}
+@media(prefers-reduced-motion:reduce){.fp{animation:none}}
 .s1{background:var(--ember);color:var(--paper);top:14%;left:4%;transform:rotate(-8deg)}
 .s2{background:var(--sun);top:20%;right:5%;transform:rotate(7deg);border-radius:1600px;width:88px;height:88px;display:grid;place-items:center;text-align:center}
 .s3{background:var(--mint);bottom:14%;left:46%;transform:rotate(5deg);border-radius:16px}
@@ -99,10 +106,9 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <div class="logo">V</div>
 <a class="pill cta" href="#">Inscribirme</a>
 </nav>
-<div class="st s1">Prompt</div>
-<div class="st s2">12 de 30</div>
-<div class="st s3">Deploy</div>
-<div class="st s4">GitHub</div>
+<div class="fp fp1">Prompt</div>
+<div class="fp fp2">Deploy</div>
+<div class="fp fp3">Iterate</div>
 <div class="wrap">
 <div>
 <h1 class="title"><span>Sit and</span><span>watch me</span><span>vibecoding</span></h1>
