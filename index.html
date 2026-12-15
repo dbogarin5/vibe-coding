@@ -134,27 +134,52 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   function ease(x){x=clamp(x);return x*x*(3-2*x)}
   function seg(p,a,b){return ease((p-a)/(b-a))}
   if('scrollRestoration' in history) history.scrollRestoration='manual';
-  var auto=null,lastY=window.scrollY,dir=1;
+  var snapBusy=false,lastW=0,wLock=false,tY=null,tDone=false;
   function easeIO(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
-  function autoTo(target){
-    if(auto) return;
-    var y0=window.scrollY,d=target-y0;
-    if(Math.abs(d)<4) return;
-    var dur=Math.min(1700,600+Math.abs(d)*0.8),t0=0,a={cancel:false};
-    auto=a;
-    (function step(now){
-      if(a.cancel){auto=null;return;}
+  function stops(){return [0,J.offsetTop+J.offsetHeight-innerHeight,document.getElementById('signup').offsetTop]}
+  function nextStop(dir){
+    var st=stops(),y=window.scrollY,i;
+    if(dir>0){ if(y>=st[2]-3) return null; for(i=0;i<st.length;i++) if(st[i]>y+3) return st[i]; return null; }
+    if(y>st[2]+3) return null;
+    for(i=st.length-1;i>=0;i--) if(st[i]<y-3) return st[i];
+    return null;
+  }
+  function glide(to){
+    var y0=window.scrollY,d=to-y0; if(Math.abs(d)<2) return;
+    snapBusy=true;
+    var dur=Math.min(1500,750+Math.abs(d)*0.3),t0=0;
+    (function st(now){
       if(!t0) t0=now;
       var k=Math.min(1,(now-t0)/dur);
       window.scrollTo(0,y0+d*easeIO(k));
-      if(k<1) requestAnimationFrame(step); else auto=null;
-    })(0);
-    requestAnimationFrame(function s2(now){ if(a.cancel||auto!==a) return; });
+      if(k<1) requestAnimationFrame(st); else snapBusy=false;
+    })(performance.now());
   }
-  function cancelAuto(){if(auto) auto.cancel=true;}
-  window.addEventListener('wheel',function(e){if(e.deltaY<0) cancelAuto();},{passive:true});
-  window.addEventListener('touchstart',cancelAuto,{passive:true});
-  window.addEventListener('keydown',function(e){if(['ArrowUp','PageUp','Home'].indexOf(e.key)>=0) cancelAuto();});
+  window.addEventListener('wheel',function(e){
+    if(still||e.ctrlKey||Math.abs(e.deltaY)<2) return;
+    var now=performance.now(); if(now-lastW>160) wLock=false; lastW=now;
+    var tgt=nextStop(e.deltaY>0?1:-1); if(tgt===null) return;
+    e.preventDefault();
+    if(snapBusy||wLock) return;
+    wLock=true; glide(tgt);
+  },{passive:false});
+  window.addEventListener('touchstart',function(e){tY=e.touches[0].clientY;tDone=false;},{passive:true});
+  window.addEventListener('touchmove',function(e){
+    if(still||tY===null) return;
+    var dy=tY-e.touches[0].clientY,tgt=nextStop(dy>0?1:-1);
+    if(tgt===null) return;
+    if(e.cancelable) e.preventDefault();
+    if(!snapBusy&&!tDone&&Math.abs(dy)>30){tDone=true;glide(tgt);}
+  },{passive:false});
+  window.addEventListener('keydown',function(e){
+    if(still) return;
+    var dir=0;
+    if(e.key==='ArrowDown'||e.key==='PageDown'||e.key===' ') dir=1;
+    else if(e.key==='ArrowUp'||e.key==='PageUp') dir=-1;
+    if(!dir) return;
+    var tgt=nextStop(dir); if(tgt===null) return;
+    e.preventDefault(); if(!snapBusy) glide(tgt);
+  });
   var tp=0,tu=0,toff=0,cp=0,cu=0,coff=0,raf=0;
   function calc(){
     var vh=window.innerHeight,r=J.getBoundingClientRect(),max=J.offsetHeight-vh;
@@ -181,27 +206,23 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     render();
     if(Math.abs(tp-cp)>0.0005||Math.abs(tu-cu)>0.0005||Math.abs(toff-coff)>0.3){raf=requestAnimationFrame(tick);}else{raf=0;}
   }
-  function update(){
-    calc();
-    var y=window.scrollY;
-    dir=y>lastY?1:(y<lastY?-1:dir);lastY=y;
-    if(!still&&!auto&&dir>0&&tp>0.55&&tp<0.995) requestAnimationFrame(function(){autoTo(J.offsetTop+J.offsetHeight);});
-    if(!raf)raf=requestAnimationFrame(tick);
-  }
+  function update(){calc();if(!raf)raf=requestAnimationFrame(tick);}
   window.addEventListener('scroll',update,{passive:true});
   window.addEventListener('resize',update);
   update();
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+
 <script>
 (function(){
-  var S=document.getElementById('signup'),cv=document.getElementById('pile'),ctx=cv.getContext('2d'),M=window.Matter;
-  if(!M||!ctx) return;
+  var S=document.getElementById('signup'),cv=document.getElementById('pile'),ctx=cv.getContext('2d');
+  if(!ctx) return;
   var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var engine=M.Engine.create({positionIterations:8,velocityIterations:6});
-  engine.gravity.y=0.9;
-  var imgs=[],ready=false,loading=false,W=0,H=0,dpr=1,cw=160,total=40,spawned=0,spawnT=0,started=false,running=false,last=0,acc=0,bodies=[];
+  /* constants taken from the Rubber Spheres component */
+  var DAMPING=0.92,ATTRACTION=0.005,MOUSE_RADIUS=8,MOUSE_FORCE=10*0.005,MAX_SPEED=4,RELAX=3,REST=1.0,SIZE_RANDOM=0.25,DT=1000/60,R0=1.2;
+  var imgs=[],ready=false,loading=false,W=0,H=0,dpr=1,cw=160,sc=40,total=60,sx=1.5,sy=1,ax=0,ay=0;
+  var bodies=[],spawned=0,spawnT=0,started=false,running=false,last=0,acc=0;
+  var mx=0,my=0,mOn=false;
   function size(){
     var r=cv.getBoundingClientRect();
     dpr=Math.min(2,window.devicePixelRatio||1);
@@ -209,102 +230,100 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     cw=Math.max(90,Math.min(170,W*0.12));
-    total=Math.min(170,Math.round(W*H/(cw*cw*0.3)));
+    sc=cw*0.34/R0;               /* pixels per simulation unit */
+    ax=W/2;ay=H*0.55;
+    sx=Math.max(1,(W/H)*0.95);sy=1;
+    total=Math.min(210,Math.round(W*H/(cw*cw*0.26)));
   }
-  function walls(){
-    var t=200;
-    M.Composite.add(engine.world,[
-      M.Bodies.rectangle(W/2,H+t/2,W*3,t,{isStatic:true,friction:.8}),
-      M.Bodies.rectangle(-t/2,-H/2,t,H*4,{isStatic:true}),
-      M.Bodies.rectangle(W+t/2,-H/2,t,H*4,{isStatic:true})
-    ]);
+  function reset(){bodies=[];spawned=0;started=false;ctx.clearRect(0,0,W,H);}
+  function spawn(inPlace){
+    var img=imgs[(Math.random()*imgs.length)|0],jit=1+(Math.random()-0.5)*SIZE_RANDOM;
+    var wu=W/sc,hu=H/sc,b={
+      x:(Math.random()-0.5)*wu*0.9,
+      y:inPlace?(Math.random()-0.5)*hu*0.6:-(ay/sc+2.5+Math.random()*6),
+      vx:(Math.random()-0.5)*0.5,vy:inPlace?0:0.9+Math.random()*0.8,
+      jit:jit,rad:R0*jit,a:(Math.random()-0.5)*3,spin:(Math.random()-0.5)*0.02,img:img
+    };
+    bodies.push(b);
   }
-  function reset(){
-    M.Composite.clear(engine.world,false);
-    bodies=[];spawned=0;started=false;
-    walls();
-    ctx.clearRect(0,0,W,H);
-  }
-  function spawn(){
-    var img=imgs[(Math.random()*imgs.length)|0];
-    var dw=cw*(0.9+Math.random()*0.3),dh=dw*img.height/img.width;
-    var bw=dw*0.62,bh=dh*0.78;
-    var b=M.Bodies.rectangle(dw/2+Math.random()*Math.max(1,W-dw),-dh,bw,bh,{
-      chamfer:{radius:Math.min(bw,bh)*0.18},restitution:.3,friction:.4,frictionStatic:.6,
-      density:.0016,frictionAir:.03,angle:(Math.random()-.5)*1.6
-    });
-    M.Body.setAngularVelocity(b,(Math.random()-.5)*.12);
-    M.Body.setVelocity(b,{x:(Math.random()-.5)*2,y:2});
-    b.__i=img;b.__w=dw;b.__h=dh;
-    M.Composite.add(engine.world,b);bodies.push(b);
+  function step(){
+    var n=bodies.length,i,j,k,a,c;
+    for(i=0;i<n;i++){
+      a=bodies[i];
+      a.vx+=(-a.x/sx)*ATTRACTION;a.vy+=(-a.y/sy)*ATTRACTION;
+      if(mOn){
+        var dx=a.x-mx,dy=a.y-my,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<MOUSE_RADIUS){
+          if(d<1e-4){dx=0;dy=1;d=1;}
+          a.vx+=dx/d*(MOUSE_RADIUS-d)*MOUSE_FORCE;a.vy+=dy/d*(MOUSE_RADIUS-d)*MOUSE_FORCE;
+        }
+      }
+      var sp=Math.sqrt(a.vx*a.vx+a.vy*a.vy);
+      if(sp>MAX_SPEED){a.vx*=MAX_SPEED/sp;a.vy*=MAX_SPEED/sp;}
+      a.vx*=DAMPING;a.vy*=DAMPING;
+      a.x+=a.vx;a.y+=a.vy;a.a+=a.spin+a.vx*0.01;
+    }
+    for(k=0;k<RELAX;k++){
+      for(i=0;i<n;i++){
+        a=bodies[i];
+        for(j=i+1;j<n;j++){
+          c=bodies[j];
+          var md=a.rad+c.rad,ex=a.x-c.x;
+          if(ex>md||ex<-md) continue;
+          var ey=a.y-c.y;
+          if(ey>md||ey<-md) continue;
+          var dist=Math.sqrt(ex*ex+ey*ey);
+          if(dist>=md) continue;
+          if(dist<1e-4){ex=1;ey=0;dist=1;}
+          var nx=ex/dist,ny=ey/dist,push=(md-dist)*0.5;
+          a.x+=nx*push;a.y+=ny*push;c.x-=nx*push;c.y-=ny*push;
+          var ap=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
+          if(ap<0){
+            a.vx+=nx*(-ap*REST);a.vy+=ny*(-ap*REST);
+            c.vx+=nx*(ap*REST);c.vy+=ny*(ap*REST);
+          }
+        }
+      }
+    }
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
     for(var i=0;i<bodies.length;i++){
-      var b=bodies[i];
+      var b=bodies[i],dw=b.rad*sc/0.34,dh=dw*b.img.height/b.img.width;
       ctx.save();
-      ctx.translate(b.position.x,b.position.y);
-      ctx.rotate(b.angle);
-      ctx.drawImage(b.__i,-b.__w/2,-b.__h/2,b.__w,b.__h);
+      ctx.translate(ax+b.x*sc,ay+b.y*sc);
+      ctx.rotate(b.a);
+      ctx.drawImage(b.img,-dw/2,-dh/2,dw,dh);
       ctx.restore();
     }
   }
-  var mx=-9999,my=-9999,pvx=0,pvy=0,pt=0;
   function onMove(e){
-    var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,now=performance.now(),dt=Math.max(8,now-pt);
-    if(pt){pvx=(x-mx)/dt*16;pvy=(y-my)/dt*16;}
-    mx=x;my=y;pt=now;
+    var r=cv.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){mOn=false;return;}
+    mx=(e.clientX-r.left-ax)/sc;my=(e.clientY-r.top-ay)/sc;mOn=true;
   }
   window.addEventListener('pointermove',onMove,{passive:true});
-  document.documentElement.addEventListener('mouseleave',function(){mx=-9999;my=-9999;pt=0;});
-  var ex=-9999,ey=-9999,inf=0;
-  function sm(x){return x*x*(3-2*x)}
-  function anchor(){
-    var ax=W/2,ay=H*0.6;
-    for(var i=0;i<bodies.length;i++){
-      var b=bodies[i];
-      M.Body.applyForce(b,b.position,{x:(ax-b.position.x)*b.mass*0.0000005,y:(ay-b.position.y)*b.mass*0.0000005});
-    }
-  }
-  function push(){
-    anchor();
-    if(mx<-999){inf*=0.94;if(inf<0.01)ex=-9999;}
-    else{
-      if(ex<-999){ex=mx;ey=my;}
-      ex+=(mx-ex)*0.18;ey+=(my-ey)*0.18;
-      inf+=(1-inf)*0.05;
-    }
-    if(inf<0.01||ex<-999) return;
-    var R=Math.max(190,cw*1.7),sp=Math.min(24,Math.hypot(pvx,pvy));
-    for(var i=0;i<bodies.length;i++){
-      var b=bodies[i],dx=b.position.x-ex,dy=b.position.y-ey,d=Math.sqrt(dx*dx+dy*dy);
-      if(d<R){
-        var s=sm(1-d/R),nx=d>0.01?dx/d:0,ny=d>0.01?dy/d:-1;
-        var f=b.mass*(0.014+sp*0.0007)*s*inf;
-        M.Body.applyForce(b,{x:b.position.x-ny*b.__w*0.12,y:b.position.y+nx*b.__w*0.12},{x:nx*f,y:ny*f});
-        var v=b.velocity,vs=Math.sqrt(v.x*v.x+v.y*v.y);
-        if(vs>16) M.Body.setVelocity(b,{x:v.x*16/vs,y:v.y*16/vs});
-      }
-    }
-    pvx*=0.9;pvy*=0.9;
-  }
+  document.documentElement.addEventListener('mouseleave',function(){mOn=false;});
+  window.addEventListener('blur',function(){mOn=false;});
   function frame(now){
     if(!running) return;
     if(!last) last=now;
-    acc+=Math.min(50,now-last);last=now;
+    var dt=Math.min(250,now-last);last=now;acc+=dt;
     var n=0;
-    while(acc>=16.667&&n<3){
-      push();M.Engine.update(engine,16.667);acc-=16.667;n++;spawnT-=16.667;
-      if(started&&spawned<total&&spawnT<=0){spawn();spawned++;spawnT=35;}
+    while(acc>=DT&&n<6){
+      if(started&&spawned<total){spawnT-=DT;if(spawnT<=0){spawn(false);spawned++;spawnT=22;}}
+      step();acc-=DT;n++;
     }
+    if(acc>=DT) acc=0;
     draw();
     requestAnimationFrame(frame);
   }
   function begin(){
     started=true;spawnT=0;
     if(still){
-      for(var i=0;i<total;i++){spawn();spawned++;}
-      for(var k=0;k<1200;k++){M.Engine.update(engine,16.667);}
+      for(var i=0;i<total;i++) spawn(true);
+      spawned=total;
+      for(var k=0;k<400;k++) step();
       draw();
     }
   }
@@ -338,7 +357,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     var vh=window.innerHeight,r=S.getBoundingClientRect();
     if(!loading&&r.top<vh*2.5) loadSprites();
     if(started&&r.top>vh*0.6) reset();
-    if(ready&&!started&&r.top<=0&&r.bottom>0) begin();
+    if(ready&&!started&&r.top<=1&&r.bottom>0) begin();
     var inView=r.top<vh&&r.bottom>0;
     if(!still){
       if(inView&&!running){running=true;last=0;acc=0;requestAnimationFrame(frame);}
