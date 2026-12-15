@@ -261,9 +261,9 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     bodies.push(b);
   }
   function step(){
-    var n=bodies.length,i,j,k,a,c;
+    var n=bodies.length,i,j,k,a,c,dx0,dy0;
     for(i=0;i<n;i++){
-      a=bodies[i];
+      a=bodies[i];a.px=a.x;a.py=a.y;a.tc=false;
       a.vx+=(-a.x/sx)*ATTRACTION;a.vy+=(-a.y/sy)*ATTRACTION;
       if(mOn){
         var dx=a.x-mx,dy=a.y-my,d=Math.sqrt(dx*dx+dy*dy);
@@ -275,7 +275,6 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
       var sp=Math.sqrt(a.vx*a.vx+a.vy*a.vy);
       if(sp>MAX_SPEED){a.vx*=MAX_SPEED/sp;a.vy*=MAX_SPEED/sp;}
       a.vx*=DAMPING;a.vy*=DAMPING;
-      if(a.vx*a.vx+a.vy*a.vy<0.0009){a.vx=0;a.vy=0;}
       a.x+=a.vx;a.y+=a.vy;a.a+=a.vx*0.03;
     }
     for(k=0;k<RELAX;k++){
@@ -291,16 +290,18 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
           if(dist>=md) continue;
           if(dist<1e-4){ex=1;ey=0;dist=1;}
           var nx=ex/dist,ny=ey/dist,push=(md-dist)*0.5;
-          a.x+=nx*push;a.y+=ny*push;c.x-=nx*push;c.y-=ny*push;
+          a.x+=nx*push;a.y+=ny*push;c.x-=nx*push;c.y-=ny*push;a.tc=true;c.tc=true;
           var ap=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
           if(ap<0){
-            var rr=ap>-0.12?0.5:REST;
+            var rr=REST;
             a.vx+=nx*(-ap*rr);a.vy+=ny*(-ap*rr);
             c.vx+=nx*(ap*rr);c.vy+=ny*(ap*rr);
           }
         }
       }
     }
+    /* chairs that are resting against others fall asleep: no micro jitter */
+    for(i=0;i<n;i++){a=bodies[i];if(a.tc){dx0=a.x-a.px;dy0=a.y-a.py;if(dx0*dx0+dy0*dy0<0.0009){a.vx=0;a.vy=0;}}}
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
