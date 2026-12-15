@@ -126,7 +126,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <section class="join" id="join" aria-label="Únete al taller">
 <div class="pin">
 
-<h2 class="join-text" id="jt">You can<br>join</h2>
+<h2 class="join-text" id="jt"><span class="jw" data-k="1">You</span> <span class="jw" data-k="-0.7">can</span><br><span class="jw" data-k="1.9">join</span></h2>
 </div>
 </section>
 <section class="signup" id="signup" aria-label="Inscripción">
@@ -138,7 +138,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </div>
 </section>
 
-<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom camera-controls interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
+<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="28deg" interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
 <model-viewer class="chair" style="position:fixed" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 <script>
 (function(){
@@ -477,7 +477,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     var h=window.scrollY<J.offsetTop*0.5;
     chairs.forEach(function(c){
       if(c.base!==15||c.hero===h) return;
-      c.hero=h;c.el.cameraControls=h;
+      c.hero=h;c.el.cameraControls=h;c.el.autoRotate=h;if(!h)c.el.setAttribute('camera-orbit','15deg 75deg auto');
       if(h){c.px=null;}
     });
   }
@@ -539,8 +539,9 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 <script>
 (function(){
   var T=document.getElementById('jt');if(!T||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var W=T.querySelectorAll('.jw');for(var z=0;z<W.length;z++)W[z].style.display='inline-block';
   var tx=0,ty=0,cx=0,cy=0,raf=0;
-  function step(){cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;T.style.translate=cx.toFixed(2)+'px '+cy.toFixed(2)+'px';if(Math.abs(tx-cx)>0.05||Math.abs(ty-cy)>0.05)raf=requestAnimationFrame(step);else raf=0;}
+  function step(){cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;for(var q=0;q<W.length;q++){var k=+W[q].getAttribute('data-k');W[q].style.translate=(cx*k).toFixed(2)+'px '+(cy*k).toFixed(2)+'px';}if(Math.abs(tx-cx)>0.05||Math.abs(ty-cy)>0.05)raf=requestAnimationFrame(step);else raf=0;}
   window.addEventListener('pointermove',function(e){
     tx=-((e.clientX/window.innerWidth)-0.5)*2*16;
     ty=-((e.clientY/window.innerHeight)-0.5)*2*10;
