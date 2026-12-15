@@ -94,6 +94,8 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 .g3{background:var(--ember);color:var(--paper);bottom:14%;right:9%;transform:rotate(-8deg)}
 @media(max-width:700px){.j2,.g2{width:68px;height:68px}}
 model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-viewer::part(default-progress-bar){display:none;opacity:0}
+@media (pointer:fine){html,html *{cursor:none!important}}
+#trail{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none}
 </style>
 </head>
 <body>
@@ -579,6 +581,40 @@ model-viewer{--progress-bar-color:transparent;--progress-bar-height:0px}model-vi
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(function(){
+  if(!window.matchMedia('(pointer:fine)').matches) return;
+  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cv=document.createElement('canvas');cv.id='trail';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+  var ctx=cv.getContext('2d'),dpr=1,W=0,H=0,pts=[],mx=-100,my=-100,on=false,rad=7,tr=7,LIFE=520;
+  function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+  size();window.addEventListener('resize',size);
+  window.addEventListener('pointermove',function(e){
+    if(e.pointerType==='touch')return;
+    mx=e.clientX;my=e.clientY;on=true;
+    if(!still)pts.push({x:mx,y:my,t:performance.now()});
+    tr=(e.target&&e.target.closest&&e.target.closest('a,button,.pill,#ca'))?13:7;
+  },{passive:true});
+  document.documentElement.addEventListener('mouseleave',function(){on=false;});
+  document.documentElement.addEventListener('mouseenter',function(){on=true;});
+  function frame(now){
+    ctx.clearRect(0,0,W,H);
+    while(pts.length&&now-pts[0].t>LIFE)pts.shift();
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(var i=1;i<pts.length;i++){
+      var a=pts[i-1],b=pts[i],k=1-(now-b.t)/LIFE;if(k<=0)continue;
+      ctx.strokeStyle='#ffd731';ctx.globalAlpha=Math.min(1,k*1.1);
+      ctx.lineWidth=Math.max(1,rad*2*k);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    rad+=(tr-rad)*0.2;
+    if(on){ctx.beginPath();ctx.arc(mx,my,rad,0,6.2832);ctx.fillStyle='#ffd731';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();}
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
