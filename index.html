@@ -133,6 +133,28 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
   function clamp(x){return x<0?0:x>1?1:x}
   function ease(x){x=clamp(x);return x*x*(3-2*x)}
   function seg(p,a,b){return ease((p-a)/(b-a))}
+  if('scrollRestoration' in history) history.scrollRestoration='manual';
+  var auto=null,lastY=window.scrollY,dir=1;
+  function easeIO(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+  function autoTo(target){
+    if(auto) return;
+    var y0=window.scrollY,d=target-y0;
+    if(Math.abs(d)<4) return;
+    var dur=Math.min(1700,600+Math.abs(d)*0.8),t0=0,a={cancel:false};
+    auto=a;
+    (function step(now){
+      if(a.cancel){auto=null;return;}
+      if(!t0) t0=now;
+      var k=Math.min(1,(now-t0)/dur);
+      window.scrollTo(0,y0+d*easeIO(k));
+      if(k<1) requestAnimationFrame(step); else auto=null;
+    })(0);
+    requestAnimationFrame(function s2(now){ if(a.cancel||auto!==a) return; });
+  }
+  function cancelAuto(){if(auto) auto.cancel=true;}
+  window.addEventListener('wheel',function(e){if(e.deltaY<0) cancelAuto();},{passive:true});
+  window.addEventListener('touchstart',cancelAuto,{passive:true});
+  window.addEventListener('keydown',function(e){if(['ArrowUp','PageUp','Home'].indexOf(e.key)>=0) cancelAuto();});
   var tp=0,tu=0,toff=0,cp=0,cu=0,coff=0,raf=0;
   function calc(){
     var vh=window.innerHeight,r=J.getBoundingClientRect(),max=J.offsetHeight-vh;
@@ -159,7 +181,13 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
     render();
     if(Math.abs(tp-cp)>0.0005||Math.abs(tu-cu)>0.0005||Math.abs(toff-coff)>0.3){raf=requestAnimationFrame(tick);}else{raf=0;}
   }
-  function update(){calc();if(!raf)raf=requestAnimationFrame(tick);}
+  function update(){
+    calc();
+    var y=window.scrollY;
+    dir=y>lastY?1:(y<lastY?-1:dir);lastY=y;
+    if(!still&&!auto&&dir>0&&tp>0.55&&tp<0.995) requestAnimationFrame(function(){autoTo(J.offsetTop+J.offsetHeight);});
+    if(!raf)raf=requestAnimationFrame(tick);
+  }
   window.addEventListener('scroll',update,{passive:true});
   window.addEventListener('resize',update);
   update();
