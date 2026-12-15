@@ -119,7 +119,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 
 <div class="st j1">Prompt</div><div class="st j2">12 de 30</div><div class="st j3">Deploy</div>
 <h2 class="join-text" id="jt">You can<br>join</h2>
-<model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="-25deg" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-30deg 75deg auto"></model-viewer>
+<model-viewer class="chair" id="cb" src="simple_plastic_chair.glb" alt="Segunda silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="-15deg 75deg auto"></model-viewer>
 </div>
 </section>
 <section class="signup" id="signup" aria-label="Inscripción">
@@ -132,7 +132,7 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </div>
 </section>
 
-<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="25deg" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="30deg 75deg auto"></model-viewer>
+<model-viewer class="chair fixed" id="ca" src="simple_plastic_chair.glb" alt="Silla de plástico en 3D" disable-zoom interpolation-decay="140" shadow-intensity="0" exposure="1.1" interaction-prompt="none" camera-orbit="15deg 75deg auto"></model-viewer>
 <script>
 (function(){
   var J=document.getElementById('join'),T=document.getElementById('jt'),A=document.getElementById('ca'),B=document.getElementById('cb'),S=document.getElementById('slot');
@@ -397,22 +397,28 @@ model-viewer{transform:rotate(15deg);width:100%;height:360px;background:transpar
 </script>
 <script>
 (function(){
-  var chairs=[['ca',30],['cb',-30]].map(function(x){var el=document.getElementById(x[0]);return el?{el:el,base:x[1],on:false}:null}).filter(Boolean);
+  var chairs=[['ca',15],['cb',-15]].map(function(x){var el=document.getElementById(x[0]);return el?{el:el,base:x[1],on:false,t:0}:null}).filter(Boolean);
   if(!chairs.length) return;
+  var HOME=75;
+  function home(c){c.el.cameraOrbit=c.base+'deg '+HOME+'deg auto';}
+  function leave(c){
+    if(!c.on) return;
+    c.on=false;
+    clearTimeout(c.t);
+    c.t=setTimeout(function(){home(c);},2000);
+  }
   window.addEventListener('pointermove',function(e){
     chairs.forEach(function(c){
       var r=c.el.getBoundingClientRect();
       var inside=r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
       if(inside){
+        clearTimeout(c.t);c.on=true;
         var dx=((e.clientX-r.left)/r.width)*2-1,dy=((e.clientY-r.top)/r.height)*2-1;
-        if(!c.on){c.on=true;c.el.autoRotate=false;}
-        c.el.cameraOrbit=(c.base+dx*80)+'deg '+(75+dy*18)+'deg auto';
-      }else if(c.on){
-        c.on=false;c.el.autoRotate=true;
-      }
+        c.el.cameraOrbit=(c.base+dx*80)+'deg '+(HOME+dy*18)+'deg auto';
+      }else leave(c);
     });
   },{passive:true});
-  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(function(c){if(c.on){c.on=false;c.el.autoRotate=true;}});});
+  document.documentElement.addEventListener('mouseleave',function(){chairs.forEach(leave);});
 })();
 </script>
 </body>
